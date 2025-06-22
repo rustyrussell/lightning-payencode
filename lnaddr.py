@@ -77,7 +77,7 @@ def bitarray_to_u5(barr):
 def encode_fallback(fallback, currency):
     """ Encode all supported fallback addresses.
     """
-    if currency == 'bc' or currency == 'tb':
+    if currency == 'bc' or currency == 'tb' or currency == 'tbs' or currency == 'bcrt':
         fbhrp, witness = bech32_decode(fallback)
         if fbhrp:
             if fbhrp != currency:
@@ -100,7 +100,7 @@ def encode_fallback(fallback, currency):
         raise NotImplementedError("Support for currency {} not implemented".format(currency))
 
 def parse_fallback(fallback, currency):
-    if currency == 'bc' or currency == 'tb':
+    if currency == 'bc' or currency == 'tb' or currency == 'tbs' or currency == 'bcrt':
         wver = fallback[0:5].uint
         if wver == 17:
             addr=base58.b58encode_check(bytes([base58_prefix_map[currency][0]])
@@ -119,8 +119,10 @@ def parse_fallback(fallback, currency):
 
 # Map of classical and witness address prefixes
 base58_prefix_map = {
-    'bc' : (0, 5),
-    'tb' : (111, 196)
+    'bc'  : (0, 5),
+    'tb'  : (111, 196),
+    'tbs' : (111, 196),
+    'bcrt': (111, 196),
 }
 
 def is_p2pkh(currency, prefix):
