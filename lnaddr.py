@@ -78,7 +78,7 @@ def encode_fallback(fallback, currency):
     """ Encode all supported fallback addresses.
     """
     if currency == 'bc' or currency == 'tb':
-        fbhrp, witness = bech32_decode(fallback)
+        fbhrp, witness = bech32_decode(fallback, segwit_version_verify=True)
         if fbhrp:
             if fbhrp != currency:
                 raise ValueError("Not a bech32 address for this currency")
@@ -109,7 +109,7 @@ def parse_fallback(fallback, currency):
             addr=base58.b58encode_check(bytes([base58_prefix_map[currency][1]])
                                         + fallback[5:].tobytes())
         elif wver <= 16:
-            addr=bech32_encode(currency, bitarray_to_u5(fallback))
+            addr=bech32_encode(currency, bitarray_to_u5(fallback), wver)
         else:
             return None
     else:
