@@ -181,8 +181,8 @@ def lnencode(addr, privkey):
 
         # BOLT #11:
         #
-        # A writer MUST NOT include more than one `d`, `h`, `n` or `x` fields,
-        if k in ('d', 'h', 'n', 'x'):
+        # A writer MUST NOT include more than one `s`, `d`, `h`, `n` or `x` fields,
+        if k in ('s', 'd', 'h', 'n', 'x'):
             if k in tags_set:
                 raise ValueError("Duplicate '{}' tag".format(k))
 
@@ -206,6 +206,14 @@ def lnencode(addr, privkey):
             data += tagged_bytes('h', hashlib.sha256(v.encode('utf-8')).digest())
         elif k == 'n':
             data += tagged_bytes('n', v)
+        elif k == 's':
+            data += tagged_bytes('s', v)
+        elif k == '9':
+            if v == 0:
+                continue
+            # Calcular quantos bits são necessários para representar 'v'
+            bits_needed = v.bit_length() or 1
+            data += tagged('9', bitstring.pack(f'uint:{bits_needed}', v))        
         else:
             # FIXME: Support unknown tags?
             raise ValueError("Unknown tag {}".format(k))
@@ -240,6 +248,8 @@ class LnAddr(object):
         self.pubkey = None
         self.currency = currency
         self.amount = amount
+        self.features = None
+        self.secret = None
 
     def __str__(self):
         return "LnAddr[{}, amount={}{} tags=[{}]]".format(
@@ -347,6 +357,16 @@ def lndecode(a, verbose=False):
                 continue
             addr.pubkey = secp256k1.PublicKey(flags=secp256k1.ALL_FLAGS)
             addr.pubkey.deserialize(trim_to_bytes(tagdata))
+        elif tag == 's':
+            if data_length != 52:
+                addr.unknown_tags.append((tag, tagdata))
+                continue
+            addr.tags.append(('s', trim_to_bytes(tagdata)))
+        elif tag == '9':
+            feature = tagdata.uint
+            if feature == 0:
+                continue
+            addr.tags.append((tag, feature))
         else:
             addr.unknown_tags.append((tag, tagdata))
 

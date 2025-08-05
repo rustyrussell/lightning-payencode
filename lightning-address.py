@@ -29,6 +29,11 @@ def encode(options):
     if options.fallback:
         addr.tags.append(('f', options.fallback))
 
+    if options.features:
+        addr.tags.append(('9', int(options.features, 2)))
+
+    addr.tags.append(('s', unhexlify(options.secret))) 
+
     for r in options.route:
         splits = r.split('/')
         route=[]
@@ -78,7 +83,14 @@ def decode(options):
     if expiry:
         print("Expiry (seconds):", expiry[0])
 
-    for t in [t for t in a.tags if t[0] not in 'rdfhx']:
+    secret = tags_by_name('s', a.tags)
+    if secret:
+        print("Secret:", hexlify(secret[0]))
+
+    for f in tags_by_name('9', a.tags):
+        print("Features: {}".format(bin(f).zfill(8)))
+
+    for t in [t for t in a.tags if t[0] not in 'rdfhxs9']:
         print("UNKNOWN TAG {}: {}".format(t[0], hexlify(t[1])))
 
 parser = argparse.ArgumentParser(description='Encode lightning address')
@@ -104,9 +116,11 @@ parser_enc.add_argument('--timestamp', type=int,
                         help='Timestamp (seconds after epoch) instead of now')
 parser_enc.add_argument('--no-amount', action="store_true",
                         help="Don't encode amount")
+parser_enc.add_argument('--features', help='Features to encode in binary string (e.g., 10000010)')
 parser_enc.add_argument('amount', type=float, help='Amount in currency')
 parser_enc.add_argument('paymenthash', help='Payment hash (in hex)')
 parser_enc.add_argument('privkey', help='Private key (in hex)')
+parser_enc.add_argument('secret', help='payment address (payment secret in hex)')
 parser_enc.set_defaults(func=encode)
 
 parser_dec.add_argument('lnaddress', help='Address to decode')
